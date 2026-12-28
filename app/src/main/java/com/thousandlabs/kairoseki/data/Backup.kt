@@ -20,6 +20,7 @@ object Backup {
 
     /** Renvoie le nombre de règles importées, ou lève une erreur si le fichier n'est pas une sauvegarde Kairoseki. */
     fun import(text: String): Int {
+        require(text.length <= 1_000_000) { "Fichier trop gros pour une sauvegarde Kairoseki." }
         val o = JSONObject(text)
         require(o.optString("app") == "Kairoseki") { "Ce fichier n'est pas une sauvegarde Kairoseki." }
         fun set(key: String): Set<String> {

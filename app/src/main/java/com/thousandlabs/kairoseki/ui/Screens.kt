@@ -723,6 +723,7 @@ private fun SettingsScreen(activity: ComponentActivity, onGuide: () -> Unit) {
     var logOn by remember { mutableStateOf(Prefs.logEnabled) }
     var alertOn by remember { mutableStateOf(Prefs.alertEnabled) }
     var cnameOn by remember { mutableStateOf(Prefs.cnameCheck) }
+    var plainOn by remember { mutableStateOf(Prefs.plainFallback) }
     var backupMsg by remember { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) backupMsg = runCatching {
@@ -777,6 +778,16 @@ private fun SettingsScreen(activity: ComponentActivity, onGuide: () -> Unit) {
                     }
                 }
             }
+        }
+
+        SectionCard("Secours", Icons.Outlined.WarningAmber) {
+            SwitchRow(
+                "Secours non chiffré",
+                "Si aucun service chiffré ne répond (réseau qui les bloque), Kairoseki passe en DNS classique pour ne pas vous laisser sans Internet. " +
+                    "Désactivez-le sur un Wi-Fi public douteux : sans lui, personne sur le réseau ne peut fausser les adresses.",
+                plainOn,
+            ) { plainOn = it; Prefs.plainFallback = it }
+            if (Resolver.plainUses > 0) Text("Utilisé ${Resolver.plainUses} fois depuis le démarrage de la protection.", color = Warn, fontSize = 13.sp)
         }
 
         SectionCard("Journal", Icons.Outlined.History) {
@@ -886,7 +897,7 @@ private val GUIDE = listOf(
         "et autorisez Kairoseki à démarrer automatiquement.",
     "DNS privé d'Android" to "Si une adresse (AdGuard ou autre) est réglée dans Paramètres › Connexions › DNS privé, elle passe avant Kairoseki. " +
         "Mettez ce réglage sur « Désactivé » ou « Automatique ». L'accueil vous prévient si c'est le cas.",
-    "Navigateurs (Brave, Chrome…)" to "Certains navigateurs ont leur propre « DNS sécurisé » qui contourne Kairoseki. Dans Brave : Paramètres › Confidentialité et sécurité › " +
+    "Navigateurs (Brave, Chrome…)" to "Certains navigateurs ont leur propre « DNS sécurisé » qui contourne Kairoseki. La liste « HaGeZi Contournements » le bloque déjà dans la plupart des cas. Dans Brave : Paramètres › Confidentialité et sécurité › " +
         "Utiliser un DNS sécurisé › désactivez-le ou choisissez « Avec votre fournisseur de services actuel ».",
     "Si Kairoseki est coupé" to "Si le téléphone arrête la protection sans votre accord, Kairoseki tente de la relancer et affiche la notification « Kairoseki est coupé » : touchez-la pour relancer. " +
         "Une vérification a lieu environ toutes les 15 minutes. Vous pouvez couper cette alerte dans Réglages › Protection.",

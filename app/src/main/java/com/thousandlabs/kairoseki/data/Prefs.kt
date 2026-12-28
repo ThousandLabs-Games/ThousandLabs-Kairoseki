@@ -69,6 +69,11 @@ object Prefs {
         get() = prefs.getBoolean("cname_check", true)
         set(v) = prefs.edit().putBoolean("cname_check", v).apply()
 
+    /** Si aucun résolveur chiffré ne répond, utiliser le DNS en clair plutôt que de rester sans Internet. */
+    var plainFallback: Boolean
+        get() = prefs.getBoolean("plain_fallback", true)
+        set(v) = prefs.edit().putBoolean("plain_fallback", v).apply()
+
     /** Pause du filtrage jusqu'à cette heure (0 = pas de pause). */
     var pauseUntil: Long
         get() = prefs.getLong("pause_until", 0L)

@@ -1,6 +1,7 @@
 package com.thousandlabs.kairoseki.vpn
 
 import com.thousandlabs.kairoseki.data.Prefs
+import com.thousandlabs.kairoseki.data.Upstream
 import java.io.ByteArrayOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -23,6 +24,10 @@ object Resolver {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Cached>?): Boolean = size > CACHE_MAX
     }
 
+    /** Nombre de réponses obtenues sans chiffrement depuis le démarrage (réseau qui bloque les services chiffrés). */
+    @Volatile var plainUses = 0
+        private set
+
     fun clearCache() = synchronized(cache) { cache.clear() }
 
     /** Renvoie la réponse DNS (avec l'identifiant de la question), ou null si tout a échoué. */
@@ -34,8 +39,11 @@ object Resolver {
             if (hit != null && hit.expires > now) return withId(hit.data, q.payload)
         }
         val up = Prefs.upstream
+        // d'abord le service choisi, puis un second service chiffré, et le DNS en clair seulement en dernier recours
+        val second = if (up == Upstream.CLOUDFLARE) Upstream.QUAD9 else Upstream.CLOUDFLARE
         val answer = runCatching { doh(up.dohUrl, q.payload) }.getOrNull()
-            ?: runCatching { udp(up.fallbackIp, q.payload) }.getOrNull()
+            ?: runCatching { doh(second.dohUrl, q.payload) }.getOrNull()
+            ?: (if (Prefs.plainFallback) runCatching { udp(up.fallbackIp, q.payload) }.getOrNull()?.also { plainUses++ } else null)
             ?: return null
         val rcode = DnsPacket.rcode(answer)
         if (rcode == 0 || rcode == 3) { // réponse normale ou « domaine inexistant »

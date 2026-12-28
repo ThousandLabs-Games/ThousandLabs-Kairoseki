@@ -38,6 +38,11 @@ object Blocklists {
             "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/popupads-onlydomains.txt",
         ),
         ListSource(
+            "hagezi_doh", "HaGeZi Contournements",
+            "Empêche les applis et navigateurs d'utiliser leur propre DNS chiffré pour échapper au filtre.",
+            "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/doh-onlydomains.txt",
+        ),
+        ListSource(
             "hagezi_tif", "HaGeZi Menaces",
             "Arnaques, hameçonnage, faux sites et logiciels malveillants.",
             "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/tif.mini-onlydomains.txt",
@@ -156,7 +161,7 @@ object Blocklists {
 
     private fun cleanDomain(s: String): String? {
         val d = s.lowercase().trimEnd('.')
-        if (d.isEmpty() || d.length > 253) return null
+        if (d.isEmpty() || d.length > 253 || d.contains("..") || d[0] == '.' || d[0] == '-') return null
         for (c in d) if (!(c in 'a'..'z' || c in '0'..'9' || c == '.' || c == '-' || c == '_')) return null
         return d
     }
@@ -213,11 +218,13 @@ object DomainHash {
 
 /** Tableau de Long extensible, sans emballer chaque valeur. */
 class LongList(initial: Int) {
+    companion object { const val MAX = 3_000_000 }
     private var data = LongArray(maxOf(initial, 16))
     var size = 0
         private set
 
     fun add(v: Long) {
+        if (size >= MAX) error("Liste trop grande")
         if (size == data.size) data = data.copyOf(data.size * 2)
         data[size++] = v
     }
@@ -241,6 +248,11 @@ object Filter {
 
     @Volatile var domainCount: Int = 0
         private set
+
+    /** Pour les tests automatiques uniquement. */
+    internal fun setForTest(b: List<LongArray>, a: List<LongArray>, ub: Set<String>, ua: Set<String>, pause: Long = 0L) {
+        blocks = b; allows = a; userBlock = ub; userAllow = ua; pauseUntil = pause
+    }
 
     fun reload(context: Context) {
         val (b, a) = Blocklists.loadEnabled(context)

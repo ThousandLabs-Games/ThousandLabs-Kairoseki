@@ -19,22 +19,30 @@ android {
         vectorDrawables { useSupportLibrary = true }
     }
 
-    // Clé de signature fixe : chaque nouvelle version s'installe par-dessus l'ancienne sans perdre les réglages.
+    // Clé de signature : le fichier est dans le dépôt, mais son mot de passe reste un secret GitHub
+    // (SIGNING_PASSWORD), connu seulement du propriétaire. Sans lui, impossible de fabriquer une fausse mise à jour.
+    val signingPassword = System.getenv("SIGNING_PASSWORD")?.takeIf { it.isNotBlank() }
+    val releaseKeystore = rootProject.file("signing/kairoseki-release.p12")
+    val canSign = signingPassword != null && releaseKeystore.exists()
     signingConfigs {
         create("release") {
-            storeFile = file("../signing/kairoseki.p12")
-            storePassword = "ThousandLabsKairoseki"
-            keyAlias = "kairoseki"
-            keyPassword = "ThousandLabsKairoseki"
+            if (canSign) {
+                storeFile = releaseKeystore
+                storePassword = signingPassword
+                keyAlias = "kairoseki"
+                keyPassword = signingPassword
+            }
         }
     }
+    testOptions { unitTests.isReturnDefaultValues = true }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("release")
+            // sans le secret (branches de test), l'APK est signé avec une clé de test et n'est jamais publié
+            signingConfig = signingConfigs.getByName(if (canSign) "release" else "debug")
         }
     }
 
@@ -59,6 +67,7 @@ android {
 }
 
 dependencies {
+    testImplementation("junit:junit:4.13.2")
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
