@@ -3,6 +3,7 @@ name: Compiler l'APK
 on:
   push:
     branches: [ main, 'test/**' ]
+    paths-ignore: [ 'cloudflare/**', '.github/workflows/cloudflare.yml' ]
   workflow_dispatch:
 
 permissions:

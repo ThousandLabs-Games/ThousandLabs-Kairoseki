@@ -1,0 +1,23 @@
+name: Listes Cloudflare
+
+# Charge les listes anti-pubs dans le filtre DNS Cloudflare (Zero Trust) chaque semaine.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["cloudflare/**", ".github/workflows/cloudflare.yml"]
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # un échec ne marque pas l'exécution en échec (pas d'e-mail) : le résultat est dans le journal
+      - name: Mettre à jour les listes
+        continue-on-error: true
+        env:
+          CF_ACCOUNT_ID: fd2ecf669158c2606f5b8198daa4f85a
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: python3 cloudflare/sync_lists.py
