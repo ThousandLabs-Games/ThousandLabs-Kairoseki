@@ -23,6 +23,7 @@ LISTS_PER_RULE = 10
 HAGEZI = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/"
 SOURCES = {
     "doh": HAGEZI + "doh-onlydomains.txt",            # contournements (applis qui évitent le filtre)
+    "windows": HAGEZI + "native.winoffice-onlydomains.txt",  # télémétrie de Windows et d'Office
     "pro_mini": HAGEZI + "pro.mini-onlydomains.txt",  # pubs et pistage réellement rencontrés sur les appareils
     "light": HAGEZI + "light-onlydomains.txt",        # pubs et pistage essentiels
     "adguard": "https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt",
@@ -72,7 +73,7 @@ def collect():
     s = {k: fetch(u) for k, u in SOURCES.items()}
     P, L, A = s["pro_mini"], s["light"], s["adguard"]
     # par ordre d'utilité : contournements, puis domaines confirmés par plusieurs listes, puis le reste
-    tiers = [s["doh"], (P & A) | (P & L), P, A & L, L, A]
+    tiers = [s["doh"], s["windows"], (P & A) | (P & L), P, A & L, L, A]
     every = set().union(*tiers)
 
     def covered(d):
