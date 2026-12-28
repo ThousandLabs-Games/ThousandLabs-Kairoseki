@@ -1,19 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône Kairoseki : bouclier de granite marin barré d'une ligne dorée, point doré Thousand Labs (même DA que Will of D). -->
+<!-- Icône Kairoseki : gisement de granite marin (kairōseki) sur un morceau de fond marin flottant, dans l'esprit des scènes d'Ohara. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Ombre portée -->
-    <path android:fillColor="#33000000" android:pathData="M56,31 L77,38.5 L77,53 C77,66 68,74.5 56,79 C44,74.5 35,66 35,53 L35,38.5 Z" />
-    <!-- Pierre du bouclier -->
-    <path android:fillColor="#FF5B6B86" android:pathData="M54,29 L75,36.5 L75,51 C75,64 66,72.5 54,77 C42,72.5 33,64 33,51 L33,36.5 Z" />
-    <!-- Arête claire -->
-    <path android:fillColor="#FF7D8CA6" android:pathData="M54,29 L75,36.5 L75,40 L54,32.8 L36.6,39 L36.6,58 L33.5,61 C33.2,57.8 33,54.4 33,51 L33,36.5 Z" />
-    <!-- Éclats et grain de la pierre -->
-    <path android:strokeColor="#FF3D4A63" android:strokeWidth="1.2" android:pathData="M37,42 l2,4 M44,35 l-1,3 M70,61 l-3,3 M66,44 l3,1 M48,70 l2,2" />
-    <!-- Barre dorée : le blocage -->
-    <path android:strokeColor="#FFE8B84A" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M41,53 H67" />
-    <path android:strokeColor="#FFF6DC95" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M41,53 H67" />
-    <!-- Point doré Thousand Labs -->
-    <path android:fillColor="#FFE8B84A" android:pathData="M80,29 m-3.5,0 a3.5,3.5 0 1 0 7,0 a3.5,3.5 0 1 0 -7,0" />
+  <group android:pivotX="54" android:pivotY="54" android:scaleX="0.74" android:scaleY="0.74">
+    <!-- lueur -->
+    <path android:pathData="M16,56 a38,38 0 1,0 76,0 a38,38 0 1,0 -76,0">
+        <aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="54" android:centerY="59.8" android:gradientRadius="38">
+            <item android:offset="0" android:color="#595FD6E8" />
+            <item android:offset="1" android:color="#005FD6E8" />
+        </gradient></aapt:attr>
+    </path>
+    <!-- bloc de fond marin -->
+    <path android:pathData="M18,74 C26,70 82,70 90,74 L86,82 C78,92 30,92 22,82 Z">
+        <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="70" android:endX="0" android:endY="90">
+            <item android:offset="0" android:color="#FF3C4A57" />
+            <item android:offset="1" android:color="#FF1C252E" />
+        </gradient></aapt:attr>
+    </path>
+    <path android:pathData="M22,82 C30,90 78,90 86,82" android:strokeColor="#FF2A3540" android:strokeWidth="1" />
+    <path android:pathData="M30,86 l3,-4 M44,89 l2,-5 M66,89 l-2,-5 M78,85 l-3,-4" android:strokeColor="#FF14191F" android:strokeWidth="1.2" android:strokeLineCap="round" />
+    <path android:pathData="M18,74 a36,5.5 0 1,0 72,0 a36,5.5 0 1,0 -72,0">
+        <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="68.5" android:endX="0" android:endY="79.5">
+            <item android:offset="0" android:color="#FFE9D9A6" />
+            <item android:offset="1" android:color="#FFC9B57E" />
+        </gradient></aapt:attr>
+    </path>
+    <path android:pathData="M18,74 a36,5.5 0 1,0 72,0 a36,5.5 0 1,0 -72,0" android:strokeColor="#B3F4E8C2" android:strokeWidth="0.6" />
+    <path android:fillColor="#FF8F9AA6" android:pathData="M23,74.5 a3,1.4 0 1,0 6,0 a3,1.4 0 1,0 -6,0 M79.4,73.5 a2.6,1.2 0 1,0 5.2,0 a2.6,1.2 0 1,0 -5.2,0" />
+    <!-- algues -->
+    <path android:pathData="M24,74 q-3,-7 1,-13 q3,-5 0,-10" android:strokeColor="#FF3FA86F" android:strokeWidth="2" android:strokeLineCap="round" />
+    <path android:pathData="M29,74 q2,-5 -1,-9" android:strokeColor="#FF2E8459" android:strokeWidth="1.6" android:strokeLineCap="round" />
+    <path android:pathData="M84,74 q3,-6 0,-11 q-2,-4 1,-8" android:strokeColor="#FF3FA86F" android:strokeWidth="2" android:strokeLineCap="round" />
+    <!-- cristaux de kairōseki -->
+    <path android:pathData="M47,75 L45,44 L52,34 L59,44 L57,75 Z">
+        <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="45" android:startY="0" android:endX="59" android:endY="0">
+            <item android:offset="0" android:color="#FFB8D3DE" />
+            <item android:offset="0.5" android:color="#FF7C9AAD" />
+            <item android:offset="1" android:color="#FF3D5567" />
+        </gradient></aapt:attr>
+    </path>
+    <path android:fillColor="#8C2F4456" android:pathData="M52,34 L59,44 L57,75 L52,75 Z" />
+    <path android:fillColor="#D9E4F3F8" android:pathData="M52,34 L45,44 L52,46 L59,44 Z" />
+    <path android:pathData="M37,75 L34,56 L39,50 L44,56 L43,75 Z">
+        <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="34" android:startY="0" android:endX="44" android:endY="0">
+            <item android:offset="0" android:color="#FF93B2C2" />
+            <item android:offset="1" android:color="#FF32495B" />
+        </gradient></aapt:attr>
+    </path>
+    <path android:fillColor="#CCCFE6EE" android:pathData="M39,50 L34,56 L39,57 L44,56 Z" />
+    <path android:pathData="M61,75 L61,53 L67,47 L72,54 L70,75 Z">
+        <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="61" android:startY="0" android:endX="72" android:endY="0">
+            <item android:offset="0" android:color="#FF93B2C2" />
+            <item android:offset="1" android:color="#FF32495B" />
+        </gradient></aapt:attr>
+    </path>
+    <path android:fillColor="#CCCFE6EE" android:pathData="M67,47 L61,53 L66,55 L72,54 Z" />
+    <path android:pathData="M71,76 L73,64 L77,61 L80,65 L78,76 Z">
+        <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="71" android:startY="0" android:endX="80" android:endY="0">
+            <item android:offset="0" android:color="#FFB8D3DE" />
+            <item android:offset="0.5" android:color="#FF7C9AAD" />
+            <item android:offset="1" android:color="#FF3D5567" />
+        </gradient></aapt:attr>
+    </path>
+    <path android:pathData="M30,76 L31,67 L34,65 L36,68 L35,76 Z">
+        <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="30" android:startY="0" android:endX="36" android:endY="0">
+            <item android:offset="0" android:color="#FFB8D3DE" />
+            <item android:offset="0.5" android:color="#FF7C9AAD" />
+            <item android:offset="1" android:color="#FF3D5567" />
+        </gradient></aapt:attr>
+    </path>
+    <path android:pathData="M48,47 L48,68" android:strokeColor="#D9F2FBFD" android:strokeWidth="1.2" android:strokeLineCap="round" />
+    <path android:pathData="M63,56 L63,68" android:strokeColor="#B3E2F2F7" android:strokeWidth="0.9" android:strokeLineCap="round" />
+    <!-- bulles et lueurs -->
+    <path android:strokeColor="#D9BDEFFA" android:strokeWidth="0.7"
+        android:pathData="M53.5,28 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 M57,21 a1,1 0 1,0 2,0 a1,1 0 1,0 -2,0 M53.3,15 a0.7,0.7 0 1,0 1.4,0 a0.7,0.7 0 1,0 -1.4,0 M68.9,40 a1.1,1.1 0 1,0 2.2,0 a1.1,1.1 0 1,0 -2.2,0 M35.1,44 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0" />
+    <path android:fillColor="#FF8FE6F2" android:pathData="M41.4,38 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 M75.4,52 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0 M29.5,58 a0.5,0.5 0 1,0 1,0 a0.5,0.5 0 1,0 -1,0" />
+    <!-- petit poisson -->
+    <path android:fillColor="#FFE7B54A" android:pathData="M78,32 q4,-2.5 8,0 q-4,2.5 -8,0 z M86,32 l3,-2 l0,4 z" />
+  </group>
 </vector>
