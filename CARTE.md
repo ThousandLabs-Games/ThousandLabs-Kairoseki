@@ -44,7 +44,7 @@ Filtre DNS local pour Android (VpnService qui ne route que le DNS). Kotlin + Jet
 
 ## Filtre DNS Cloudflare (sans appli)
 
-- `cloudflare/sync_lists.py` + `.github/workflows/cloudflare.yml` : chaque lundi, charge HaGeZi Contournements + HaGeZi Light (98 000 domaines max, limite de l'offre gratuite : 100 listes de 1 000) dans les listes « Kairoseki NN » et met à jour les règles « Kairoseki pubs NN ».
+- `cloudflare/sync_lists.py` + `.github/workflows/cloudflare.yml` : chaque lundi, charge 100 000 domaines (limite de l'offre gratuite) choisis par utilité parmi HaGeZi Contournements, HaGeZi Pro mini, HaGeZi Light et le filtre AdGuard DNS dans les listes « Kairoseki NN » et met à jour les règles « Kairoseki pubs NN ».
 - Secret requis : `CF_API_TOKEN` (jeton Cloudflare, Compte › Zero Trust › Modifier). Sans lui, le robot ne fait rien.
 - Emplacement DNS « Thousand Labs - Mouhamed » : adresse DNS privé `o1rqi9h6el.cloudflare-gateway.com`. Historique coupé. Règle « Menaces » sur les catégories de sécurité gratuites.
 - Les changements dans `cloudflare/` ne recompilent pas l'APK.

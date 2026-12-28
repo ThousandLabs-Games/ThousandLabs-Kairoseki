@@ -3,7 +3,7 @@
 Charge les listes anti-pubs HaGeZi dans Cloudflare Zero Trust (filtre DNS « Thousand Labs »)
 et met à jour les règles de blocage. Lancé chaque semaine par GitHub Actions.
 
-Limites de l'offre gratuite : 100 listes de 1 000 domaines. On en utilise 98 au maximum.
+Limites de l'offre gratuite : 100 listes de 1 000 domaines. On les utilise toutes : 100 000 domaines, choisis par ordre d'utilité.
 """
 import json
 import os
@@ -16,15 +16,17 @@ ACCOUNT = os.environ["CF_ACCOUNT_ID"]
 TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
 API = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/gateway"
 PREFIX = "Kairoseki "
-MAX_LISTS = 98
+MAX_LISTS = 100
 PER_LIST = 1000
 LISTS_PER_RULE = 10
 
-# Ordre de priorité : les contournements d'abord (petite liste), puis les publicités et le pistage.
-SOURCES = [
-    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/doh-onlydomains.txt",
-    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/light-onlydomains.txt",
-]
+HAGEZI = "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/"
+SOURCES = {
+    "doh": HAGEZI + "doh-onlydomains.txt",            # contournements (applis qui évitent le filtre)
+    "pro_mini": HAGEZI + "pro.mini-onlydomains.txt",  # pubs et pistage réellement rencontrés sur les appareils
+    "light": HAGEZI + "light-onlydomains.txt",        # pubs et pistage essentiels
+    "adguard": "https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt",
+}
 
 
 def call(method, path, body=None):
@@ -47,22 +49,43 @@ def valid(d):
     return 0 < len(d) <= 253 and "." in d and ".." not in d and all(c.isalnum() or c in ".-" for c in d)
 
 
-def collect():
-    seen, ordered = set(), []
-    for url in SOURCES:
-        with urllib.request.urlopen(url, timeout=120) as r:
-            for raw in r.read().decode().splitlines():
-                d = raw.strip().lower().rstrip(".")
-                if not d or d.startswith("#") or not valid(d) or d in seen:
+def fetch(url):
+    out = set()
+    with urllib.request.urlopen(url, timeout=120) as r:
+        for raw in r.read().decode(errors="ignore").splitlines():
+            line = raw.strip().lower()
+            if not line or line[0] in "#!":
+                continue
+            if line.startswith("||"):  # format AdGuard : ||domaine^ (sans option)
+                if not line.endswith("^") or "$" in line or "/" in line or "*" in line:
                     continue
-                seen.add(d)
-                ordered.append(d)
-    # un domaine déjà couvert par un domaine parent est inutile (la règle couvre les sous-domaines)
+                line = line[2:-1]
+            elif line.startswith("@@"):
+                continue
+            d = line.rstrip(".")
+            if valid(d):
+                out.add(d)
+    return out
+
+
+def collect():
+    s = {k: fetch(u) for k, u in SOURCES.items()}
+    P, L, A = s["pro_mini"], s["light"], s["adguard"]
+    # par ordre d'utilité : contournements, puis domaines confirmés par plusieurs listes, puis le reste
+    tiers = [s["doh"], (P & A) | (P & L), P, A & L, L, A]
+    every = set().union(*tiers)
+
     def covered(d):
         parts = d.split(".")
-        return any(".".join(parts[i:]) in seen for i in range(1, len(parts) - 1))
-    kept = [d for d in ordered if not covered(d)]
-    return kept[: MAX_LISTS * PER_LIST]
+        return any(".".join(parts[i:]) in every for i in range(1, len(parts) - 1))
+
+    seen, ordered = set(), []
+    for tier in tiers:
+        for d in sorted(tier):
+            if d not in seen and not covered(d):
+                seen.add(d)
+                ordered.append(d)
+    return ordered[: MAX_LISTS * PER_LIST]
 
 
 def main():
