@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône Kairoseki : bouclier au trait et pierre taillée (le granite marin), sur fond bleu nuit Thousand Labs -->
+<!-- Icône Kairoseki : bouclier de granite marin barré d'une ligne dorée, point doré Thousand Labs (même DA que Will of D). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M54,30 L73,37 L73,52 C73,64.5 64.5,72.5 54,77 C43.5,72.5 35,64.5 35,52 L35,37 Z"
-        android:strokeWidth="3.8" android:strokeLineJoin="round" android:strokeColor="#EDEFF4" android:fillColor="#00000000" />
-    <path android:pathData="M46.5,43.5 L61.5,43.5 L66.5,50.2 L54,65.2 L41.5,50.2 Z M41.5,50.2 L66.5,50.2 M49.8,43.5 L48.2,50.2 L54,65.2 L59.8,50.2 L58.2,43.5"
-        android:strokeWidth="2.6" android:strokeLineJoin="round" android:strokeLineCap="round" android:strokeColor="#5B9DFF" android:fillColor="#00000000" />
+    <!-- Ombre portée -->
+    <path android:fillColor="#33000000" android:pathData="M56,31 L77,38.5 L77,53 C77,66 68,74.5 56,79 C44,74.5 35,66 35,53 L35,38.5 Z" />
+    <!-- Pierre du bouclier -->
+    <path android:fillColor="#FF5B6B86" android:pathData="M54,29 L75,36.5 L75,51 C75,64 66,72.5 54,77 C42,72.5 33,64 33,51 L33,36.5 Z" />
+    <!-- Arête claire -->
+    <path android:fillColor="#FF7D8CA6" android:pathData="M54,29 L75,36.5 L75,40 L54,32.8 L36.6,39 L36.6,58 L33.5,61 C33.2,57.8 33,54.4 33,51 L33,36.5 Z" />
+    <!-- Éclats et grain de la pierre -->
+    <path android:strokeColor="#FF3D4A63" android:strokeWidth="1.2" android:pathData="M37,42 l2,4 M44,35 l-1,3 M70,61 l-3,3 M66,44 l3,1 M48,70 l2,2" />
+    <!-- Barre dorée : le blocage -->
+    <path android:strokeColor="#FFE8B84A" android:strokeWidth="5" android:strokeLineCap="round" android:pathData="M41,53 H67" />
+    <path android:strokeColor="#FFF6DC95" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M41,53 H67" />
+    <!-- Point doré Thousand Labs -->
+    <path android:fillColor="#FFE8B84A" android:pathData="M80,29 m-3.5,0 a3.5,3.5 0 1 0 7,0 a3.5,3.5 0 1 0 -7,0" />
 </vector>
