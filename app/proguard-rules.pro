@@ -1,0 +1,2 @@
+-keep class com.thousandlabs.kairoseki.** { *; }
+-dontwarn org.jetbrains.annotations.**
