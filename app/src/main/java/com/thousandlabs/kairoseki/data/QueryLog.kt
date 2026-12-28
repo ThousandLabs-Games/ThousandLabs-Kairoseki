@@ -11,6 +11,8 @@ data class LogEntry(
     val type: String,
     val blocked: Boolean,
     val app: String?,
+    /** Traceur caché derrière un alias (CNAME), s'il y en a un. */
+    val alias: String? = null,
 )
 
 data class Stats(val total: Long, val blocked: Long, val allTimeBlocked: Long)
@@ -28,6 +30,8 @@ object QueryLog {
     val stats: StateFlow<Stats> = _stats.asStateFlow()
 
     private var day = -1
+    private val topDomains = HashMap<String, Int>()
+    private val topApps = HashMap<String, Int>()
     private var unsaved = 0
 
     @Synchronized
@@ -48,6 +52,12 @@ object QueryLog {
         if (today != day) {
             day = today
             s = Stats(0, 0, s.allTimeBlocked)
+            topDomains.clear()
+            topApps.clear()
+        }
+        if (entry.blocked) {
+            if (topDomains.size < 5000 || entry.domain in topDomains) topDomains.merge(entry.domain, 1, Int::plus)
+            entry.app?.let { if (topApps.size < 500 || it in topApps) topApps.merge(it, 1, Int::plus) }
         }
         s = Stats(
             s.total + 1,
@@ -69,6 +79,13 @@ object QueryLog {
         val s = _stats.value
         Prefs.saveStats(day, s.total, s.blocked, s.allTimeBlocked)
     }
+
+    /** Domaines et applis les plus bloqués aujourd'hui (depuis le démarrage de la protection). */
+    @Synchronized
+    fun topBlockedDomains(n: Int): List<Pair<String, Int>> = topDomains.entries.sortedByDescending { it.value }.take(n).map { it.key to it.value }
+
+    @Synchronized
+    fun topBlockedApps(n: Int): List<Pair<String, Int>> = topApps.entries.sortedByDescending { it.value }.take(n).map { it.key to it.value }
 
     /** Les plus récentes d'abord. */
     @Synchronized

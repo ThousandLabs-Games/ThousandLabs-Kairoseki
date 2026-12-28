@@ -251,12 +251,18 @@ object Filter {
     }
 
     fun reloadUserRules() {
+        pauseUntil = Prefs.pauseUntil
         userBlock = Prefs.userBlocked
         userAllow = Prefs.userAllowed
     }
 
     /** Vérifie le domaine et chacun de ses domaines parents (pub.exemple.com, exemple.com, com). */
+    @Volatile var pauseUntil: Long = 0L
+
+    fun isPaused(): Boolean = System.currentTimeMillis() < pauseUntil
+
     fun isBlocked(domain: String): Boolean {
+        if (isPaused()) return false
         val d = domain.lowercase().trimEnd('.')
         if (d.isEmpty()) return false
         val ub = userBlock

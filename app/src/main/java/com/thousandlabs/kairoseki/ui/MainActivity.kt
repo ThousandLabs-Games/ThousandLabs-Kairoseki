@@ -20,6 +20,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
+        restartIfAsked()
         setContent {
             KairosekiTheme {
                 Surface(Modifier.fillMaxSize(), color = Bg) {
@@ -27,6 +28,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        restartIfAsked()
+    }
+
+    /** Appui sur l'alerte « Kairoseki est coupé » : on relance directement la protection. */
+    private fun restartIfAsked() {
+        if (intent?.getBooleanExtra(com.thousandlabs.kairoseki.vpn.Watchdog.EXTRA_RESTART, false) != true) return
+        intent?.removeExtra(com.thousandlabs.kairoseki.vpn.Watchdog.EXTRA_RESTART)
+        if (android.net.VpnService.prepare(this) == null) com.thousandlabs.kairoseki.vpn.FilterVpnService.start(this)
     }
 
     override fun onResume() {

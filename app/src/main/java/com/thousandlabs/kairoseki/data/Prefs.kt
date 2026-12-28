@@ -59,6 +59,21 @@ object Prefs {
         get() = prefs.getStringSet("user_allow", emptySet())?.toSet() ?: emptySet()
         set(v) = prefs.edit().putStringSet("user_allow", v.toSet()).apply()
 
+    /** Notification quand la protection s'arrête sans que vous l'ayez coupée. */
+    var alertEnabled: Boolean
+        get() = prefs.getBoolean("alert_enabled", true)
+        set(v) = prefs.edit().putBoolean("alert_enabled", v).apply()
+
+    /** Vérifie aussi les alias (CNAME) : un traceur caché derrière un domaine autorisé est bloqué. */
+    var cnameCheck: Boolean
+        get() = prefs.getBoolean("cname_check", true)
+        set(v) = prefs.edit().putBoolean("cname_check", v).apply()
+
+    /** Pause du filtrage jusqu'à cette heure (0 = pas de pause). */
+    var pauseUntil: Long
+        get() = prefs.getLong("pause_until", 0L)
+        set(v) = prefs.edit().putLong("pause_until", v).apply()
+
     /** Applis qui ne passent pas par le filtre (banque, appli qui refuse de fonctionner…). */
     var excludedApps: Set<String>
         get() = prefs.getStringSet("excluded_apps", emptySet())?.toSet() ?: emptySet()

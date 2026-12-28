@@ -15,6 +15,11 @@ Site officiel : https://thousandlabs.github.io
 - **Résolveur chiffré** (DNS over HTTPS) : Quad9, Cloudflare, Mullvad ou Google. Votre opérateur ne voit plus les sites que vous ouvrez. Repli automatique si le résolveur ne répond pas, pour ne jamais rester sans Internet.
 - **Applis exclues** : une appli bancaire ou capricieuse peut passer à côté du filtre.
 - Bouton dans les réglages rapides, compatible « VPN permanent » d'Android, relance après redémarrage.
+- **Alerte de coupure** : si le téléphone arrête la protection sans votre accord, Kairoseki tente de la relancer et vous prévient par une notification.
+- **Traceurs cachés démasqués** : un traceur déguisé en sous-domaine du site visité (alias CNAME) est bloqué lui aussi.
+- **Pause de 5 minutes ou 1 heure**, quand un site refuse de fonctionner, avec reprise automatique.
+- **Classement du jour** : domaines les plus bloqués et applis qui en demandent le plus.
+- **Sauvegarde** de vos règles et réglages dans un fichier.
 - Guide « Comment faire » et mises à jour intégrés.
 
 ## Installation
@@ -35,4 +40,5 @@ Rien n'est envoyé à Thousand Labs. Le journal reste en mémoire. Internet sert
 
 ## Nouveautés
 
-- **1.x** : première version.
+- Alerte quand la protection est coupée, détection des traceurs cachés, pause, classement du jour, sauvegarde, nouveau logo.
+- Première version.

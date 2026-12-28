@@ -7,5 +7,6 @@ class KairosekiApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        if (Prefs.wanted) com.thousandlabs.kairoseki.vpn.Watchdog.schedule(this)
     }
 }

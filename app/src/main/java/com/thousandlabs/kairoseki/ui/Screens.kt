@@ -94,6 +94,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thousandlabs.kairoseki.BuildConfig
 import com.thousandlabs.kairoseki.data.AppEntry
+import com.thousandlabs.kairoseki.data.Backup
 import com.thousandlabs.kairoseki.data.Apps
 import com.thousandlabs.kairoseki.data.Blocklists
 import com.thousandlabs.kairoseki.data.Filter
@@ -106,6 +107,7 @@ import com.thousandlabs.kairoseki.update.Updater
 import com.thousandlabs.kairoseki.vpn.FilterVpnService
 import com.thousandlabs.kairoseki.vpn.Resolver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -186,7 +188,11 @@ private fun HomeScreen(activity: ComponentActivity, resumeTick: Int, onGuide: ()
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == Activity.RESULT_OK) FilterVpnService.start(activity)
     }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun enable() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            activity.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         val intent = VpnService.prepare(activity)
         if (intent != null) launcher.launch(intent) else FilterVpnService.start(activity)
     }
@@ -233,6 +239,8 @@ private fun HomeScreen(activity: ComponentActivity, resumeTick: Int, onGuide: ()
             )
         }
 
+        if (running) PauseCard()
+
         SectionCard("Aujourd'hui", Icons.Outlined.Insights) {
             val pct = if (stats.total > 0) (stats.blocked * 100 / stats.total) else 0
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -242,6 +250,18 @@ private fun HomeScreen(activity: ComponentActivity, resumeTick: Int, onGuide: ()
             }
             Text("Depuis l'installation : ${fmt(stats.allTimeBlocked)} requêtes bloquées.", color = TextDim, fontSize = 13.sp)
             Text("Domaines dans vos listes : ${fmt(domainCount.toLong())}.", color = TextDim, fontSize = 13.sp)
+            val topDomains = remember(stats.blocked / 10) { QueryLog.topBlockedDomains(5) }
+            val topApps = remember(stats.blocked / 10) { QueryLog.topBlockedApps(3) }
+            if (topDomains.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text("Les plus bloqués", color = TextMain, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                topDomains.forEach { (d, n) -> TopRow(d, n) }
+            }
+            if (topApps.isNotEmpty()) {
+                Spacer(Modifier.height(4.dp))
+                Text("Applis qui en demandent le plus", color = TextMain, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                topApps.forEach { (a, n) -> TopRow(a, n) }
+            }
         }
 
         SectionCard("Vérifications", Icons.Outlined.CheckCircle) {
@@ -284,6 +304,44 @@ private fun HomeScreen(activity: ComponentActivity, resumeTick: Int, onGuide: ()
             }
         }
         UpdateBanner(activity)
+    }
+}
+
+@Composable
+private fun TopRow(label: String, count: Int) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = TextDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(fmt(count.toLong()), color = Danger, fontSize = 13.sp)
+    }
+}
+
+/** Pause courte du filtrage, quand un site ou une appli bloque à cause de Kairoseki. */
+@Composable
+private fun PauseCard() {
+    var until by remember { mutableStateOf(Prefs.pauseUntil) }
+    val now by produceState(System.currentTimeMillis(), until) {
+        while (true) { value = System.currentTimeMillis(); delay(10_000) }
+    }
+    fun set(ms: Long) {
+        until = ms; Prefs.pauseUntil = ms
+        Filter.reloadUserRules(); Resolver.clearCache()
+    }
+    val paused = until > now
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Card).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (paused) {
+            val min = ((until - now) / 60_000 + 1)
+            Text("Filtrage en pause encore $min min : les publicités passent.", color = Warn, fontSize = 14.sp)
+            Button(onClick = { set(0L) }, modifier = Modifier.fillMaxWidth()) { Text("Reprendre le blocage") }
+        } else {
+            Text("Un site ne marche pas ? Mettez le filtrage en pause un instant.", color = TextDim, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { set(System.currentTimeMillis() + 5 * 60_000L) }, modifier = Modifier.weight(1f)) { Text("Pause 5 min") }
+                OutlinedButton(onClick = { set(System.currentTimeMillis() + 60 * 60_000L) }, modifier = Modifier.weight(1f)) { Text("Pause 1 h") }
+            }
+        }
     }
 }
 
@@ -411,7 +469,7 @@ private fun LogScreen(activity: ComponentActivity) {
                     Column(Modifier.weight(1f)) {
                         Text(e.domain, color = TextMain, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            listOfNotNull(e.app, e.type, time.format(Date(e.time))).joinToString("  ·  "),
+                            listOfNotNull(e.alias?.let { "alias de $it" }, e.app, e.type, time.format(Date(e.time))).joinToString("  ·  "),
                             color = TextDim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -430,6 +488,7 @@ private fun LogScreen(activity: ComponentActivity) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(if (e.blocked) "Bloqué par Kairoseki." else "Autorisé.", color = if (e.blocked) Danger else Ok)
                     if (e.app != null) Text("Demandé par : ${e.app}", color = TextDim)
+                    if (e.alias != null) Text("Traceur caché derrière cet alias : ${e.alias}", color = TextDim)
                     Text("Type : ${e.type}", color = TextDim)
                     if (e.blocked) Text("Si un site ou une appli ne fonctionne plus, autorisez ce domaine.", color = TextDim, fontSize = 13.sp)
                 }
@@ -662,6 +721,23 @@ private fun ExcludedAppsScreen(activity: ComponentActivity, onBack: () -> Unit) 
 private fun SettingsScreen(activity: ComponentActivity, onGuide: () -> Unit) {
     var upstream by remember { mutableStateOf(Prefs.upstream) }
     var logOn by remember { mutableStateOf(Prefs.logEnabled) }
+    var alertOn by remember { mutableStateOf(Prefs.alertEnabled) }
+    var cnameOn by remember { mutableStateOf(Prefs.cnameCheck) }
+    var backupMsg by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) backupMsg = runCatching {
+            activity.contentResolver.openOutputStream(uri)?.use { it.write(Backup.export().toByteArray()) }
+            "Sauvegarde enregistrée."
+        }.getOrElse { "Impossible d'enregistrer le fichier." }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) backupMsg = runCatching {
+            val text = activity.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } ?: error("vide")
+            val n = Backup.import(text)
+            Filter.reloadUserRules(); Resolver.clearCache(); FilterVpnService.reload(activity)
+            "Sauvegarde restaurée : $n règle(s)."
+        }.getOrElse { it.message ?: "Fichier illisible." }
+    }
     val update by Updater.state.collectAsState()
     var autoUpdate by remember { mutableStateOf(Updater.autoEnabled()) }
     fun open(url: String) = runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -712,6 +788,28 @@ private fun SettingsScreen(activity: ComponentActivity, onGuide: () -> Unit) {
                 logOn = it; Prefs.logEnabled = it
                 if (!it) QueryLog.clear()
             }
+        }
+
+        SectionCard("Protection", Icons.Outlined.Shield) {
+            SwitchRow(
+                "Prévenir si Kairoseki est coupé",
+                "Notification et relance automatique si le téléphone arrête la protection sans votre accord.",
+                alertOn,
+            ) { alertOn = it; Prefs.alertEnabled = it }
+            SwitchRow(
+                "Démasquer les traceurs cachés",
+                "Bloque aussi les traceurs déguisés derrière un sous-domaine du site visité (alias CNAME).",
+                cnameOn,
+            ) { cnameOn = it; Prefs.cnameCheck = it; Resolver.clearCache() }
+        }
+
+        SectionCard("Sauvegarde", Icons.Outlined.SystemUpdate) {
+            Text("Vos règles, applis exclues et réglages dans un fichier, pour les retrouver après une réinstallation.", color = TextDim, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { exportLauncher.launch("kairoseki-sauvegarde.json") }, modifier = Modifier.weight(1f)) { Text("Exporter") }
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) }, modifier = Modifier.weight(1f)) { Text("Restaurer") }
+            }
+            backupMsg?.let { Text(it, color = TextDim, fontSize = 13.sp) }
         }
 
         SectionCard("Aide", Icons.AutoMirrored.Outlined.HelpOutline) {
@@ -790,11 +888,16 @@ private val GUIDE = listOf(
         "Mettez ce réglage sur « Désactivé » ou « Automatique ». L'accueil vous prévient si c'est le cas.",
     "Navigateurs (Brave, Chrome…)" to "Certains navigateurs ont leur propre « DNS sécurisé » qui contourne Kairoseki. Dans Brave : Paramètres › Confidentialité et sécurité › " +
         "Utiliser un DNS sécurisé › désactivez-le ou choisissez « Avec votre fournisseur de services actuel ».",
-    "Un site ou une appli ne marche plus" to "Ouvrez le Journal, filtre « Bloqués », touchez le domaine en cause puis « Autoriser ce domaine ». " +
+    "Si Kairoseki est coupé" to "Si le téléphone arrête la protection sans votre accord, Kairoseki tente de la relancer et affiche la notification « Kairoseki est coupé » : touchez-la pour relancer. " +
+        "Une vérification a lieu environ toutes les 15 minutes. Vous pouvez couper cette alerte dans Réglages › Protection.",
+    "Un site ou une appli ne marche plus" to "Pour débloquer vite, touchez « Pause 5 min » sur l'accueil : le filtrage reprend tout seul. Pour régler le problème une fois pour toutes, ouvrez le Journal, filtre « Bloqués », touchez le domaine en cause puis « Autoriser ce domaine ». " +
         "Pour une appli entière (banque, paiement…), ajoutez-la dans Filtres › Applis exclues.",
     "Ce que Kairoseki ne peut pas faire" to "Les publicités de YouTube, Instagram ou Facebook viennent des mêmes serveurs que les vidéos et les photos : aucun filtre DNS ne peut les bloquer " +
         "sans casser l'appli. Android n'accepte qu'un seul VPN à la fois : si vous allumez Privado VPN, Kairoseki se coupe, et inversement. " +
         "D-Lock considère Kairoseki comme un VPN actif.",
+    "Traceurs cachés" to "Certains sites déguisent un traceur en sous-domaine d'eux-mêmes (stats.site.com qui renvoie vers un traceur). Kairoseki lit la réponse et bloque aussi ce cas ; " +
+        "le Journal l'indique par « alias de… ».",
+    "Sauvegarde" to "Réglages › Sauvegarde › Exporter crée un fichier avec vos règles, vos applis exclues et vos réglages. Après une réinstallation, « Restaurer » les remet en place.",
     "Vie privée" to "Aucun compte, aucune publicité, rien n'est envoyé à Thousand Labs. Le journal reste en mémoire et disparaît quand la protection s'arrête. " +
         "Les requêtes autorisées partent chiffrées vers le résolveur choisi dans les réglages (Quad9 par défaut, qui ne garde pas d'historique).",
 )

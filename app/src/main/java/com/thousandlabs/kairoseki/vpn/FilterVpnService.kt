@@ -67,11 +67,14 @@ class FilterVpnService : VpnService() {
     @Volatile private var reader: Thread? = null
     private var workers: ExecutorService? = null
     private val appNames = ConcurrentHashMap<Int, String>()
+    /** Vrai quand c'est vous qui coupez la protection : pas d'alerte dans ce cas. */
+    @Volatile private var stopping = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Prefs.init(this)
         when (intent?.action) {
             ACTION_STOP -> {
+                stopping = true
                 Prefs.wanted = false
                 shutdown()
                 stopSelf()
@@ -94,6 +97,8 @@ class FilterVpnService : VpnService() {
     private fun startTunnel() {
         QueryLog.loadStats()
         Filter.reload(this)
+        Watchdog.clearAlert(this)
+        Watchdog.schedule(this)
         Thread {
             if (Prefs.autoUpdateLists && Blocklists.needsRefresh(this)) {
                 runCatching { Blocklists.updateAll(this, onlyStale = true) }
@@ -158,13 +163,22 @@ class FilterVpnService : VpnService() {
     }
 
     private fun handle(q: DnsQuery, output: FileOutputStream) {
-        val blocked = Filter.isBlocked(q.name)
-        val answer = if (blocked) DnsPacket.blockedAnswer(q) else Resolver.resolve(q) ?: DnsPacket.failure(q)
+        var blocked = Filter.isBlocked(q.name)
+        var answer = if (blocked) DnsPacket.blockedAnswer(q) else Resolver.resolve(q) ?: DnsPacket.failure(q)
+        var hidden: String? = null
+        if (!blocked && Prefs.cnameCheck) {
+            // un traceur peut se cacher derrière un alias : stats.site.com -> traceur.net
+            hidden = DnsPacket.cnameTargets(answer).firstOrNull { Filter.isBlocked(it) }
+            if (hidden != null) {
+                blocked = true
+                answer = DnsPacket.blockedAnswer(q)
+            }
+        }
         val packet = DnsPacket.wrapResponse(q, answer)
         synchronized(output) {
             runCatching { output.write(packet) }
         }
-        QueryLog.record(LogEntry(System.currentTimeMillis(), q.name, DnsPacket.typeName(q.qtype), blocked, appFor(q)))
+        QueryLog.record(LogEntry(System.currentTimeMillis(), q.name, DnsPacket.typeName(q.qtype), blocked, appFor(q), hidden))
     }
 
     /** Nom de l'appli à l'origine de la requête (Android 10 et plus). */
@@ -203,13 +217,16 @@ class FilterVpnService : VpnService() {
 
     /** L'utilisateur a activé un autre VPN, ou a coupé Kairoseki dans les réglages d'Android. */
     override fun onRevoke() {
-        Prefs.wanted = false
         shutdown()
         stopSelf()
+        // la protection est toujours voulue : on prévient (et la surveillance retentera plus tard)
+        if (Prefs.wanted) Watchdog.alert(this)
     }
 
     override fun onDestroy() {
+        val unexpected = !stopping && Prefs.wanted && _running.value
         shutdown()
+        if (unexpected) Watchdog.alert(this)
         super.onDestroy()
     }
 }

@@ -14,6 +14,10 @@ Filtre DNS local pour Android (VpnService qui ne route que le DNS). Kotlin + Jet
 | Lecture / fabrication des paquets DNS | `vpn/DnsPacket.kt` | `parse`, `blockedAnswer`, `wrapResponse` |
 | Envoi chiffré + cache + repli UDP | `vpn/Resolver.kt` | `resolve`, `doh` |
 | Le « VPN » (démarrage, applis exclues, nom des applis) | `vpn/FilterVpnService.kt` | `openTunnel`, `handle`, `BootReceiver` |
+| Alerte de coupure et vérification toutes les 15 min | `vpn/Watchdog.kt` | `Watchdog.check`, `WatchdogReceiver` |
+| Traceurs cachés (CNAME) | `vpn/DnsPacket.kt` + `FilterVpnService.handle` | `cnameTargets` |
+| Pause du filtrage | `data/Blocklists.kt` (`Filter.isPaused`), `ui/Screens.kt` | `PauseCard` |
+| Sauvegarde des règles | `data/Backup.kt` | `export`, `import` |
 | Bouton des réglages rapides | `vpn/ToggleTile.kt` | `class ToggleTile` |
 | Écrans (accueil, journal, filtres, réglages) | `ui/Screens.kt` | `HomeScreen`, `LogScreen`, `FiltersScreen`, `SettingsScreen` |
 | Guide « Comment faire » | `ui/Screens.kt` | `val GUIDE` |
@@ -31,7 +35,7 @@ Filtre DNS local pour Android (VpnService qui ne route que le DNS). Kotlin + Jet
 - Les listes sont stockées en empreintes 64 bits triées (`filesDir/lists/*.block`) ; ne pas changer `DomainHash` sans retélécharger les listes.
 - Ne jamais renommer une clé de `Prefs`.
 - Le DNS privé « strict » d'Android et le « DNS sécurisé » des navigateurs contournent le filtre : l'accueil et le guide le signalent.
-- D-Lock voit Kairoseki comme un VPN actif (règle YouTube + VPN).
+- Arrêt voulu = `ACTION_STOP` (pas d'alerte) ; tout autre arrêt avec `Prefs.wanted` vrai déclenche l'alerte.
 
 ## Compilation et publication
 

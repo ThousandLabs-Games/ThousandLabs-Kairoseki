@@ -122,6 +122,43 @@ object DnsPacket {
         }.getOrDefault(60)
     }
 
+    /** Noms vers lesquels pointent les alias (CNAME) de la réponse. */
+    fun cnameTargets(msg: ByteArray): List<String> = runCatching {
+        val qd = u16(msg, 4)
+        val an = u16(msg, 6)
+        var pos = 12
+        repeat(qd) { pos = skipName(msg, pos) + 4 }
+        val out = mutableListOf<String>()
+        repeat(an) {
+            pos = skipName(msg, pos)
+            val type = u16(msg, pos)
+            val rdLen = u16(msg, pos + 8)
+            if (type == 5) out += readCompressed(msg, pos + 10)
+            pos += 10 + rdLen
+        }
+        out
+    }.getOrDefault(emptyList())
+
+    /** Lit un nom qui peut utiliser la compression (pointeurs vers un nom déjà écrit). */
+    private fun readCompressed(msg: ByteArray, start: Int): String {
+        val sb = StringBuilder()
+        var pos = start
+        var jumps = 0
+        while (jumps < 20) {
+            val len = msg[pos].toInt() and 0xFF
+            if (len == 0) break
+            if (len and 0xC0 == 0xC0) {
+                pos = ((len and 0x3F) shl 8) or (msg[pos + 1].toInt() and 0xFF)
+                jumps++
+                continue
+            }
+            if (sb.isNotEmpty()) sb.append('.')
+            for (i in 1..len) sb.append((msg[pos + i].toInt() and 0xFF).toChar())
+            pos += 1 + len
+        }
+        return sb.toString().lowercase()
+    }
+
     fun rcode(msg: ByteArray): Int = if (msg.size > 3) msg[3].toInt() and 0x0F else 2
 
     private fun skipName(msg: ByteArray, start: Int): Int {
