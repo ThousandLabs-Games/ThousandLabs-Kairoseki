@@ -40,6 +40,7 @@ Rien n'est envoyé à Thousand Labs. Le journal reste en mémoire. Internet sert
 
 ## Nouveautés
 
+- Résolveur personnel : branchez votre Cloudflare Zero Trust pour un double filtrage.
 - Nouveau logo : le gisement de granite marin. Sécurité renforcée et blocage des contournements DNS.
 - Alerte quand la protection est coupée, détection des traceurs cachés, pause, classement du jour, sauvegarde.
 - Première version.

@@ -8,7 +8,8 @@ enum class Upstream(val id: String, val label: String, val detail: String, val d
     QUAD9("quad9", "Quad9", "Suisse, sans historique, bloque aussi les sites dangereux.", "https://dns.quad9.net/dns-query", "9.9.9.9"),
     CLOUDFLARE("cloudflare", "Cloudflare", "Le plus rapide en général, historique effacé sous 24 h.", "https://cloudflare-dns.com/dns-query", "1.1.1.1"),
     MULLVAD("mullvad", "Mullvad", "Suède, aucun historique.", "https://dns.mullvad.net/dns-query", "9.9.9.9"),
-    GOOGLE("google", "Google", "Très fiable, mais Google garde des journaux.", "https://dns.google/dns-query", "8.8.8.8");
+    GOOGLE("google", "Google", "Très fiable, mais Google garde des journaux.", "https://dns.google/dns-query", "8.8.8.8"),
+    PERSO("perso", "Personnel", "Votre propre service, par exemple Cloudflare Zero Trust : double filtrage.", "", "1.1.1.1");
 
     companion object {
         fun from(id: String?): Upstream = entries.firstOrNull { it.id == id } ?: QUAD9
@@ -33,6 +34,14 @@ object Prefs {
     var upstream: Upstream
         get() = Upstream.from(prefs.getString("upstream", null))
         set(v) = prefs.edit().putString("upstream", v.id).apply()
+
+    /** Adresse DoH du service personnel (vide tant qu'elle n'est pas renseignée). */
+    var customDoh: String
+        get() = prefs.getString("custom_doh", "") ?: ""
+        set(v) = prefs.edit().putString("custom_doh", v).apply()
+
+    /** Adresse DoH réellement utilisée par le service choisi. */
+    fun dohFor(u: Upstream): String = if (u == Upstream.PERSO) customDoh.ifEmpty { Upstream.QUAD9.dohUrl } else u.dohUrl
 
     var logEnabled: Boolean
         get() = prefs.getBoolean("log_enabled", true)
@@ -111,4 +120,26 @@ fun normalizeDomain(raw: String): String? {
     if (!d.all { it.isLetterOrDigit() || it == '.' || it == '-' || it == '_' }) return null
     if (d.contains("..")) return null
     return d
+}
+
+/**
+ * Accepte une adresse DoH complète (https://hote/chemin) ou un simple nom d'hôte,
+ * comme celui que donne Cloudflare pour le « DNS privé » d'Android. Renvoie null si invalide.
+ */
+fun normalizeDoh(raw: String): String? {
+    val t = raw.trim()
+    if (t.isEmpty() || t.length > 300 || t.any { it.isWhitespace() || it == '"' || it == '<' || it == '>' }) return null
+    val withScheme = when {
+        t.startsWith("https://", ignoreCase = true) -> t
+        t.contains("://") -> return null
+        else -> "https://$t"
+    }
+    val rest = withScheme.substring(8)
+    val host = rest.substringBefore('/').lowercase()
+    if (host.contains('@') || host.contains(':')) return null
+    val hostOk = host.length in 4..253 && host.contains('.') &&
+        host.split('.').all { it.isNotEmpty() && it.length <= 63 && it.all { c -> c.isLetterOrDigit() || c == '-' } && !it.startsWith('-') && !it.endsWith('-') }
+    if (!hostOk) return null
+    val path = if (rest.contains('/')) "/" + rest.substringAfter('/') else ""
+    return "https://" + host + (if (path.isEmpty() || path == "/") "/dns-query" else path)
 }

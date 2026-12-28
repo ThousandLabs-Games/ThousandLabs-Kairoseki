@@ -41,7 +41,7 @@ object Resolver {
         val up = Prefs.upstream
         // d'abord le service choisi, puis un second service chiffré, et le DNS en clair seulement en dernier recours
         val second = if (up == Upstream.CLOUDFLARE) Upstream.QUAD9 else Upstream.CLOUDFLARE
-        val answer = runCatching { doh(up.dohUrl, q.payload) }.getOrNull()
+        val answer = runCatching { doh(Prefs.dohFor(up), q.payload) }.getOrNull()
             ?: runCatching { doh(second.dohUrl, q.payload) }.getOrNull()
             ?: (if (Prefs.plainFallback) runCatching { udp(up.fallbackIp, q.payload) }.getOrNull()?.also { plainUses++ } else null)
             ?: return null

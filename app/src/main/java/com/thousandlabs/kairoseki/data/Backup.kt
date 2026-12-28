@@ -12,6 +12,7 @@ object Backup {
         put("allowed", JSONArray(Prefs.userAllowed.sorted()))
         put("excluded_apps", JSONArray(Prefs.excludedApps.sorted()))
         put("upstream", Prefs.upstream.id)
+        put("custom_doh", Prefs.customDoh)
         put("log", Prefs.logEnabled)
         put("alert", Prefs.alertEnabled)
         put("cname", Prefs.cnameCheck)
@@ -32,6 +33,7 @@ object Backup {
         Prefs.userBlocked = Prefs.userBlocked + blocked
         Prefs.userAllowed = Prefs.userAllowed + allowed
         Prefs.excludedApps = Prefs.excludedApps + set("excluded_apps")
+        if (o.has("custom_doh")) Prefs.customDoh = normalizeDoh(o.optString("custom_doh")) ?: ""
         if (o.has("upstream")) Prefs.upstream = Upstream.from(o.optString("upstream"))
         if (o.has("log")) Prefs.logEnabled = o.optBoolean("log", true)
         if (o.has("alert")) Prefs.alertEnabled = o.optBoolean("alert", true)

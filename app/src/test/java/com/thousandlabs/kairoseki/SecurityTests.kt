@@ -113,4 +113,11 @@ class SecurityTests {
         assertNull(normalizeDomain("a..b"))
         assertNull(normalizeDomain(""))
     }
+
+    @Test fun dohAddressNormalization() {
+        assertEquals("https://abc.cloudflare-gateway.com/dns-query", com.thousandlabs.kairoseki.data.normalizeDoh(" abc.cloudflare-gateway.com "))
+        assertEquals("https://dns.example.org/q", com.thousandlabs.kairoseki.data.normalizeDoh("https://DNS.example.org/q"))
+        listOf("", "http://a.com", "ftp://a.com", "https://user@a.com", "https://a.com:99/x", "a b.com", "localhost", "https://-a.com", "<x>.com")
+            .forEach { assertEquals(it, null, com.thousandlabs.kairoseki.data.normalizeDoh(it)) }
+    }
 }

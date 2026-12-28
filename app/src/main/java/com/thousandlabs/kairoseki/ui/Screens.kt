@@ -102,6 +102,7 @@ import com.thousandlabs.kairoseki.data.LogEntry
 import com.thousandlabs.kairoseki.data.Prefs
 import com.thousandlabs.kairoseki.data.QueryLog
 import com.thousandlabs.kairoseki.data.Upstream
+import com.thousandlabs.kairoseki.data.normalizeDoh
 import com.thousandlabs.kairoseki.data.normalizeDomain
 import com.thousandlabs.kairoseki.update.Updater
 import com.thousandlabs.kairoseki.vpn.FilterVpnService
@@ -720,6 +721,9 @@ private fun ExcludedAppsScreen(activity: ComponentActivity, onBack: () -> Unit) 
 @Composable
 private fun SettingsScreen(activity: ComponentActivity, onGuide: () -> Unit) {
     var upstream by remember { mutableStateOf(Prefs.upstream) }
+    var dohInput by remember { mutableStateOf(Prefs.customDoh) }
+    var dohError by remember { mutableStateOf<String?>(null) }
+    var dohSaved by remember { mutableStateOf(false) }
     var logOn by remember { mutableStateOf(Prefs.logEnabled) }
     var alertOn by remember { mutableStateOf(Prefs.alertEnabled) }
     var cnameOn by remember { mutableStateOf(Prefs.cnameCheck) }
@@ -777,6 +781,33 @@ private fun SettingsScreen(activity: ComponentActivity, onGuide: () -> Unit) {
                         Text(u.detail, color = TextDim, fontSize = 12.sp)
                     }
                 }
+            }
+            if (upstream == Upstream.PERSO) {
+                Text(
+                    "Collez l'adresse DoH de votre service, ou le nom d'hôte prévu pour le « DNS privé » (par exemple xxxx.cloudflare-gateway.com).",
+                    color = TextDim, fontSize = 13.sp,
+                )
+                OutlinedTextField(
+                    value = dohInput,
+                    onValueChange = { dohInput = it; dohError = null; dohSaved = false },
+                    singleLine = true,
+                    placeholder = { Text("xxxx.cloudflare-gateway.com") },
+                    isError = dohError != null,
+                    supportingText = when {
+                        dohError != null -> { { Text(dohError ?: "") } }
+                        dohSaved -> { { Text("Enregistré : " + Prefs.customDoh) } }
+                        else -> null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedButton(onClick = {
+                    val url = normalizeDoh(dohInput)
+                    if (url == null) dohError = "Adresse invalide." else {
+                        Prefs.customDoh = url; dohInput = url; dohSaved = true
+                        Resolver.clearCache(); FilterVpnService.reload(activity)
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer") }
+                if (Prefs.customDoh.isEmpty()) Text("Tant qu'aucune adresse n'est enregistrée, Kairoseki utilise Quad9.", color = Warn, fontSize = 13.sp)
             }
         }
 
@@ -901,6 +932,9 @@ private val GUIDE = listOf(
         "Utiliser un DNS sécurisé › désactivez-le ou choisissez « Avec votre fournisseur de services actuel ».",
     "Si Kairoseki est coupé" to "Si le téléphone arrête la protection sans votre accord, Kairoseki tente de la relancer et affiche la notification « Kairoseki est coupé » : touchez-la pour relancer. " +
         "Une vérification a lieu environ toutes les 15 minutes. Vous pouvez couper cette alerte dans Réglages › Protection.",
+    "Double filtrage avec Cloudflare" to "Réglages › Résolveur chiffré › Personnel, puis collez le nom d'hôte de votre Cloudflare Zero Trust (celui prévu pour le DNS privé) et touchez « Enregistrer ». " +
+        "Chaque requête passe alors par les listes de Kairoseki, puis par le filtre Cloudflare et sa détection d'arnaques. Laissez le DNS privé d'Android sur « Automatique » : " +
+        "si votre service ne répond pas, Kairoseki passe tout seul par un autre service chiffré.",
     "Un site ou une appli ne marche plus" to "Pour débloquer vite, touchez « Pause 5 min » sur l'accueil : le filtrage reprend tout seul. Pour régler le problème une fois pour toutes, ouvrez le Journal, filtre « Bloqués », touchez le domaine en cause puis « Autoriser ce domaine ». " +
         "Pour une appli entière (banque, paiement…), ajoutez-la dans Filtres › Applis exclues.",
     "Ce que Kairoseki ne peut pas faire" to "Les publicités de YouTube, Instagram ou Facebook viennent des mêmes serveurs que les vidéos et les photos : aucun filtre DNS ne peut les bloquer " +

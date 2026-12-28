@@ -35,6 +35,7 @@ Filtre DNS local pour Android (VpnService qui ne route que le DNS). Kotlin + Jet
 - Les listes sont stockées en empreintes 64 bits triées (`filesDir/lists/*.block`) ; ne pas changer `DomainHash` sans retélécharger les listes.
 - Ne jamais renommer une clé de `Prefs`.
 - Le DNS privé « strict » d'Android et le « DNS sécurisé » des navigateurs contournent le filtre : l'accueil et le guide le signalent.
+- Résolveur « Personnel » : `Upstream.PERSO` + `Prefs.customDoh`, adresse vérifiée par `normalizeDoh` (Prefs.kt), sauvegardée dans Backup.kt. Sert au double filtrage avec Cloudflare.
 - Arrêt voulu = `ACTION_STOP` (pas d'alerte) ; tout autre arrêt avec `Prefs.wanted` vrai déclenche l'alerte.
 
 ## Compilation et publication
